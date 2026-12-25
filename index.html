@@ -62,6 +62,11 @@ footer a{color:#1565c0}
 .tile.sub .emoji{font-size:clamp(100px,14vw,148px)}
 .tile.sub .word{font-size:28px}
 .note{font-size:13px;color:#90a4ae;font-weight:700}
+.seg{border-radius:8px;padding:0 4px;transition:background .15s,color .15s}
+.seg.on{background:#fff176;color:#263238}
+.badge.on{background:#fff176!important;color:#263238}
+.letter.on{background:#fff176}
+.tile.on{background:#fff9c4;box-shadow:inset 0 0 0 3px #f9a825}
 @media(max-width:560px){h1{font-size:28px}.letter{font-size:48px}.emoji{font-size:clamp(100px,14vw,148px)}.choice .big{font-size:44px}}
 </style></head><body>
 <header><h1>加佑英文練習 G–M</h1><div class="sub">點一點，聽一聽，跟著唸</div></header>
@@ -114,24 +119,40 @@ monkey:`<svg viewBox="0 0 100 100"><path d="M72 66 q22 2 16-20" stroke="#6d4c41"
 map:`<svg viewBox="0 0 100 100"><rect x="6" y="16" width="88" height="68" rx="4" fill="#81d4fa" stroke="#546e7a" stroke-width="3"/><path d="M14 30 q14-10 24-2 q4 10-6 14 q-4 12-12 8 q-10-6-6-20z" fill="#66bb6a"/><path d="M34 58 q10 2 8 12 q-2 10-8 6 q-6-8 0-18z" fill="#9ccc65"/><path d="M52 28 q16-8 28 0 q8 8-4 12 q-16 4-24-4z" fill="#ffee58"/><path d="M56 48 q12-4 16 6 q2 14-8 16 q-10-4-8-22z" fill="#ffb74d"/><path d="M78 62 q10 0 10 7 q-6 6-12 2 q-2-7 2-9z" fill="#66bb6a"/></svg>`
 };
 const player=new Audio();let token=0;
-function play(name,onend){
-  const t=++token;player.pause();player.src=AUDIO[name];
-  player.onended=()=>{if(t===token&&onend)onend();};
-  const p=player.play();if(p)p.catch(()=>{setTimeout(()=>{if(t===token)player.play().catch(()=>{});},150);});
+const CUES={G:[0,0.92,2.51,3.15,3.87,4.84],H:[0,0.91,2.59,3.28,3.95,4.93],I:[0.11,0.88,2.38,2.73,3.29,4.28],J:[0.09,0.91,2.66,3.36,3.89,4.91],K:[0,0.69,2.36,2.80,3.35,4.38],L:[0,1.00,2.90,3.34,3.89,4.84],M:[0.10,0.78,2.58,3.09,3.73,4.69]};
+function clearKaraoke(){document.querySelectorAll("[data-seg].on").forEach(e=>e.classList.remove("on"));}
+function karaoke(L,t){
+  const card=document.getElementById("card-"+L);if(!card)return;
+  const cues=CUES[L];let cur=-1;
+  const step=()=>{
+    if(t!==token)return; if(player.ended){clearKaraoke();return;}
+    const now=player.currentTime;let seg=-1;
+    for(let i=0;i<cues.length;i++){if(now>=cues[i])seg=i;}
+    if(seg!==cur){cur=seg;clearKaraoke();
+      if(seg>=0)card.querySelectorAll('[data-seg="'+seg+'"]').forEach(e=>e.classList.add("on"));}
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
-function stopAudio(){token++;player.pause();document.querySelectorAll(".card").forEach(c=>c.classList.remove("playing"));}
+function play(name,onend){
+  const t=++token;player.pause();clearKaraoke();player.src=AUDIO[name];
+  player.onended=()=>{clearKaraoke();if(t===token&&onend)onend();};
+  const p=player.play();if(p)p.catch(()=>{setTimeout(()=>{if(t===token)player.play().catch(()=>{});},150);});
+  if(name.indexOf("chant-")===0)karaoke(name.slice(6),t);
+}
+function stopAudio(){token++;player.pause();clearKaraoke();document.querySelectorAll(".card").forEach(c=>c.classList.remove("playing"));}
 const cards=document.getElementById("cards");
 ITEMS.forEach(it=>{
   const d=document.createElement("button");d.className="card";d.style.borderColor=it.color;d.id="card-"+it.L;
   const pic=`<div class="picbox"><img src="${it.img}" alt="${it.word}"></div>`;
   const pic2=`<div class="picbox"><img src="${it.img2}" alt="${it.w2}"></div>`;
-  d.innerHTML=`<div class="letter" style="color:${it.color}">${it.L}${it.L.toLowerCase()}</div>
+  d.innerHTML=`<div class="letter seg" data-seg="0" style="color:${it.color}">${it.L}${it.L.toLowerCase()}</div>
   <div class="tiles">
-    <div class="tile">${pic}<div class="word"><b>${it.word[0]}</b>${it.word.slice(1)}</div></div>
-    <div class="tile sub">${pic2}<div class="word"><b>${it.w2[0]}</b>${it.w2.slice(1)}</div></div>
+    <div class="tile" data-seg="4">${pic}<div class="word"><b>${it.word[0]}</b>${it.word.slice(1)}</div></div>
+    <div class="tile sub" data-seg="5">${pic2}<div class="word"><b>${it.w2[0]}</b>${it.w2.slice(1)}</div></div>
   </div>
-  <div class="chant">${it.L}${it.L.toLowerCase()} says <span class="badge" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span><br>
-  <span class="badge" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span> <span class="badge" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span> ${it.word}, ${it.w2}</div>`;
+  <div class="chant"><span class="seg" data-seg="1">${it.L}${it.L.toLowerCase()} says <span class="badge" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span></span><br>
+  <span class="badge" data-seg="2" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span> <span class="badge" data-seg="3" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span> <span class="seg" data-seg="4">${it.word}</span>, <span class="seg" data-seg="5">${it.w2}</span></div>`;
   d.onclick=()=>{document.querySelectorAll(".card").forEach(c=>c.classList.remove("playing"));d.classList.add("playing");
     play("chant-"+it.L,()=>d.classList.remove("playing"));};
   cards.appendChild(d);
