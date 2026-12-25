@@ -128,12 +128,10 @@ ITEMS.forEach(it=>{
   d.innerHTML=`<div class="letter" style="color:${it.color}">${it.L}${it.L.toLowerCase()}</div>
   <div class="tiles">
     <div class="tile">${pic}<div class="word"><b>${it.word[0]}</b>${it.word.slice(1)}</div></div>
-    <div class="tile sub" data-w2="${it.L}">${pic2}<div class="word"><b>${it.w2[0]}</b>${it.w2.slice(1)}</div></div>
+    <div class="tile sub">${pic2}<div class="word"><b>${it.w2[0]}</b>${it.w2.slice(1)}</div></div>
   </div>
   <div class="chant">${it.L}${it.L.toLowerCase()} says <span class="badge" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span><br>
   <span class="badge" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span> <span class="badge" style="background:${it.color}">${it.L}${it.L.toLowerCase()}</span> ${it.word}, ${it.w2}</div>`;
-  const sub=d.querySelector("[data-w2]");
-  sub.addEventListener("click",ev=>{ev.stopPropagation();play("word2-"+it.L);});
   d.onclick=()=>{document.querySelectorAll(".card").forEach(c=>c.classList.remove("playing"));d.classList.add("playing");
     play("chant-"+it.L,()=>d.classList.remove("playing"));};
   cards.appendChild(d);
