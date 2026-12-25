@@ -67,6 +67,8 @@ footer a{color:#1565c0}
 .badge.on{background:#fff176!important;color:#263238}
 .letter.on{background:#fff176}
 .tile.on{background:#fff9c4;box-shadow:inset 0 0 0 3px #f9a825}
+#toTop{position:fixed;right:16px;bottom:16px;z-index:50;display:none;font-size:19px;font-weight:800;padding:14px 22px;border-radius:999px;border:3px solid #1565c0;background:#fff;color:#1565c0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#toTop.show{display:block}
 @media(max-width:560px){h1{font-size:28px}.letter{font-size:48px}.emoji{font-size:clamp(100px,14vw,148px)}.choice .big{font-size:44px}}
 </style></head><body>
 <header><h1>加佑英文練習 G–M</h1><div class="sub">點一點，聽一聽，跟著唸</div></header>
@@ -75,11 +77,11 @@ footer a{color:#1565c0}
 <button id="tab-learn" class="on" onclick="show('learn')">按一下卡片跟著唸</button>
 <button id="tab-q1" onclick="show('q1')">聽單字找字母</button>
 <button id="tab-q2" onclick="show('q2')">聽字母找單字</button>
+<button id="play-all" onclick="playAll(event)">▶ 連續唸 G 到 M</button>
 </nav>
 <main>
 <section id="learn">
 <div class="grid" id="cards"></div>
-<div class="controls"><button onclick="playAll()">▶ 連續唸 G 到 M</button><button class="stop" onclick="stopAudio()">停止</button></div>
 </section>
 <section id="q1" class="quiz hidden">
 <div class="prompt">聽一聽，這個單字是哪個字母開頭？</div>
@@ -96,6 +98,7 @@ footer a{color:#1565c0}
 <div class="controls"><button onclick="nextQuiz(2)">下一題</button></div>
 </section>
 </main>
+<button id="toTop" onclick="backToTop(event)">↑ 回到最上方</button>
 <footer>考試範圍：字母 G 到 M，老師說例句不用背，前面 chant 的部分要會唸。<br>
 官方朗讀音檔請掃課本封面 QR Code（track 45、46、57、58）</footer>
 <script>
@@ -173,12 +176,42 @@ ITEMS.forEach(it=>{
       row.appendChild(b);});
     box.appendChild(row);});
 })();
-function playAll(){let i=0;const step=()=>{if(i>=ITEMS.length){stopAudio();return;}
-  document.querySelectorAll(".card").forEach(c=>c.classList.remove("playing"));
-  const it=ITEMS[i++];document.getElementById("card-"+it.L).classList.add("playing");
-  play("chant-"+it.L,step);};step();}
+let continuous=false;
+function endContinuous(showTop){
+  continuous=false;
+  const b=document.getElementById("play-all");if(b)b.classList.remove("on");
+  if(showTop)document.getElementById("toTop").classList.add("show");
+}
+function playAll(ev){
+  if(ev)ev.stopPropagation();
+  show("learn");
+  continuous=true;
+  document.getElementById("toTop").classList.remove("show");
+  document.getElementById("play-all").classList.add("on");
+  let i=0;
+  const step=()=>{
+    if(!continuous)return;
+    if(i>=ITEMS.length){stopAudio();endContinuous(true);return;}
+    document.querySelectorAll(".card").forEach(c=>c.classList.remove("playing"));
+    const it=ITEMS[i++];const card=document.getElementById("card-"+it.L);
+    card.classList.add("playing");
+    card.scrollIntoView({behavior:"smooth",block:"center"});
+    play("chant-"+it.L,step);
+  };
+  step();
+}
+document.addEventListener("click",ev=>{
+  if(!continuous)return;
+  ev.preventDefault();ev.stopPropagation();
+  stopAudio();endContinuous(true);
+},true);
+function backToTop(ev){
+  if(ev)ev.stopPropagation();
+  window.scrollTo({top:0,behavior:"smooth"});
+  document.getElementById("toTop").classList.remove("show");
+}
 let mode="learn",quizItem=null,quizKind=1,score={1:0,2:0},answered=false;
-function show(m){mode=m;stopAudio();
+function show(m){mode=m;if(typeof continuous!=="undefined"&&continuous)endContinuous(false);stopAudio();
   ["learn","q1","q2"].forEach(s=>{document.getElementById(s).classList.toggle("hidden",s!==m);
     document.getElementById("tab-"+s).classList.toggle("on",s===m);});
   if(m==="q1")nextQuiz(1);if(m==="q2")nextQuiz(2);}
